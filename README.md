@@ -28,7 +28,12 @@ exactly on every screen, is the game.
   the Toll-Taker, Madame Cinder, Queen Ashveil…
 - **The PLAN line**: every order is priced before you give it, computed by
   the same engine that resolves it — exact damage, hit chance, cover,
-  counter-attack, and one alternative with its own exact numbers
+  counter-attack, one alternative with its own exact numbers, and the
+  objective maths (shrines held, tiles to the next shrine, par turns left)
+- **Silhouettes you can read**: every class fights in its own shape — banner
+  knights behind tower shields, hooded archers, pointed-hat mages, medics in
+  white aprons, pike pennants, horse-and-lance riders, stone golems — on
+  team-coloured base rings, with intent labels that never clip or collide
 - Terrain that changes the plan: pine cover (−3 damage, −20% to be hit),
   hills (+1 range, +2 damage), fords, ruined walls, banner shrines paying
   +25 unbanked valor a turn

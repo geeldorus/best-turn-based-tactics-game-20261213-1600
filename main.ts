@@ -13,6 +13,7 @@ import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-g
 
 const ENTRY_NAME = 'Sunbanner Ledger';
 const LEDGER_MOTTO = 'unbanked valor is only a rumour until the camp bell rings';
+const CAMP_BELL_TOLLS = 'the bell tolls once for every banner still standing';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
@@ -35,6 +36,7 @@ const caps: DossierCaps = {
 
 try {
   writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
+  console.log(`${ENTRY_NAME}: dossier sealed — ${LEDGER_MOTTO}; ${CAMP_BELL_TOLLS}.`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   console.error(`main.ts: ${ENTRY_NAME} dossier not written: ${err.message}`);
