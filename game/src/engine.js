@@ -112,9 +112,36 @@ export function attackCalc(b, att, def, skill = null) {
   return { dmg, hit, cover, counter, kills: dmg >= def.hp, expected: Math.round(dmg * hit) / 100 };
 }
 
+// Objective maths for the PLAN line, read from the same state the win check
+// uses: shrines held, distance to the next shrine, turns to survive, par.
+export function objectiveLine(b) {
+  const parLeft = b.form.par - b.turn;
+  const par = parLeft >= 0 ? `par ${b.form.par}: ${parLeft} turn${parLeft === 1 ? '' : 's'} left` : `par ${b.form.par}: ${-parLeft} over`;
+  const shrineAt = [[5, 1], [5, 5]];
+  const held = shrineAt.filter(([x, y]) => { const s = unitAt(b, x, y); return s && s.side === 'you'; }).length;
+  const valor = held ? ` · +${25 * held} valor/turn` : '';
+  if (b.form.kind === 'Shrinefield') {
+    if (held >= 2) return `Shrines held 2/2 — won at turn end${valor} · ${par}`;
+    const open = shrineAt.filter(([x, y]) => { const s = unitAt(b, x, y); return !(s && s.side === 'you'); });
+    const nearest = Math.min(...alive(b, 'you').flatMap((a) => open.map(([x, y]) => Math.abs(a.x - x) + Math.abs(a.y - y))));
+    return `Shrines held ${held}/2 · seize ${2 - held} more, nearest ${nearest} tiles${valor} · ${par}`;
+  }
+  if (b.form.kind === 'Last Banner') {
+    const survive = Math.max(0, 7 - b.turn);
+    return `Hold the banner ${survive} more turn${survive === 1 ? '' : 's'} to win${valor} · ${par}`;
+  }
+  if (b.form.kind === 'Ambush Hollow') {
+    const cap = alive(b, 'foe').find((f) => f.commander);
+    return cap
+      ? `Fell ${cap.name} (${cap.hp}/${cap.maxHp} HP) to win · ${alive(b, 'foe').length} foes stand${valor} · ${par}`
+      : `The captain has fallen${valor} · ${par}`;
+  }
+  return `Rout the company — ${alive(b, 'foe').length} foes left${valor} · ${par}`;
+}
+
 // The PLAN line: exact consequence of the current choice + one alternative.
 export function planLine(b, u, target) {
-  if (!u) return 'PLAN: pick a banner — every order shows its exact price first.';
+  if (!u) return `PLAN: pick a banner — every order shows its exact price first. | ${objectiveLine(b)}`;
   const foes = alive(b, 'foe');
   const inRange = foes.filter((f) => dist(u, f) <= u.range + (b.terrain[u.y][u.x] === 'hill' ? 1 : 0));
   const t = target && target.side === 'foe' ? target : inRange.sort((a, c) => a.hp - c.hp)[0];
@@ -125,12 +152,12 @@ export function planLine(b, u, target) {
     const alt = sc && sc.dmg !== c.dmg
       ? `Alt: ${skill.name} = ${sc.dmg}${sc.kills ? ` → ${t.name} FALLS` : ''} (${sc.hit}% hit)`
       : `Alt: Guard here, take ${Math.max(0, c.counter - 4)} counter, +4 armour`;
-    return `PLAN: ${u.name} ${u.weapon} = ${c.dmg} → ${t.name} ${c.kills ? 'FALLS' : `at ${t.hp - c.dmg} HP`} · ${c.hit}%${c.cover ? ` (pines -${c.cover})` : ''} · counter ${c.counter} | ${alt}`;
+    return `PLAN: ${u.name} ${u.weapon} = ${c.dmg} → ${t.name} ${c.kills ? 'FALLS' : `at ${t.hp - c.dmg} HP`} · ${c.hit}%${c.cover ? ` (pines -${c.cover})` : ''} · counter ${c.counter} | ${alt} · ${objectiveLine(b)}`;
   }
   const nearest = foes.sort((a, c) => dist(u, a) - dist(u, c))[0];
-  if (!nearest) return 'PLAN: the field is yours — bank the banners.';
+  if (!nearest) return `PLAN: the field is yours — bank the banners. | ${objectiveLine(b)}`;
   const need = Math.max(0, dist(u, nearest) - u.range);
-  return `PLAN: ${u.name} must close ${need} tiles to strike ${nearest.name} (${nearest.hp} HP) | Alt: Guard on a shrine, +25 unbanked valor, take 0`;
+  return `PLAN: ${u.name} must close ${need} tiles to strike ${nearest.name} (${nearest.hp} HP) | Alt: Guard on a shrine, +25 unbanked valor, take 0 · ${objectiveLine(b)}`;
 }
 
 export function computeIntents(b) {
